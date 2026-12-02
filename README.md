@@ -1,6 +1,6 @@
 <div align="center">
 <img src="ic_launcher.png" width="120" alt="xiv mascot">
-# xiv
+
  
 **A small archer fetching ugoira & wallpapers from Pixiv.**
  
