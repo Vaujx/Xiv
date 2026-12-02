@@ -41,25 +41,6 @@ Public works download without an account. R-18 and restricted works need a logge
  
 - Use your Pixiv email/ID and password. Google, Apple and similar logins are usually refused inside embedded browsers.
 - If login is blocked, **long-press** the login button and paste your `PHPSESSID` manually (from your own browser's cookies for `pixiv.net`).
-- Your session stays on your device and is only sent to `pixiv.net`. Never share it, or an APK/backup that contains it.
-## Build from source (no Android Studio)
- 
-Built for weak laptops: everything is downloaded into a local `toolchain` folder and Gradle runs in low-memory mode.
- 
-**Requirements:** Windows 10 or newer, an internet connection on the first run, and about 2 GB of free disk space.
- 
-```bat
-build.bat
-```
- 
-The script downloads JDK 17, the Android command-line tools, Android platform 34 + build-tools and Gradle 8.7, then builds the APK and copies it next to the script as `xiv.apk`. Later runs skip anything already downloaded.
- 
-Notes:
- 
-- The APK is signed with an auto-generated **debug key**. That is fine for personal installs, but updating over an existing install only works if it was built on the same machine; otherwise uninstall first.
-- To change the icon, replace `app/src/main/res/mipmap-xxxhdpi/ic_launcher.png` (square PNG, 512×512 recommended) and rebuild.
-- Delete the `toolchain` folder to reclaim the disk space, or copy it between projects to avoid re-downloading.
-## How it works
  
 xiv talks to the same web endpoints the Pixiv site uses, with your own session:
  
@@ -70,19 +51,7 @@ xiv talks to the same web endpoints the Pixiv site uses, with your own session:
 | Ugoira frames & ZIP | `/ajax/illust/{id}/ugoira_meta` |
  
 Files are written through Android's storage APIs (MediaStore, or the folder you chose via the system picker). The GIF is encoded on-device: a built-in encoder with a fixed 256-colour palette, scaled to a maximum of 540 px wide, so it is lighter but rougher than the original. The ZIP is lossless.
- 
-## Project layout
- 
-```
-build.bat                  one-click APK builder
-app/src/main/java/personal/xiv/
-  MainActivity.java        UI, downloads, saving
-  LoginActivity.java       in-app Pixiv login (WebView)
-  XivView.java             the chibi mascot animation
-  Gif.java                 minimal GIF89a encoder
-POLICY.md                  policy of use
-index.html                 project website (GitHub Pages)
-```
+
  
 ## Known limitations
  
