@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>xiv — a small archer fetching ugoira &amp; wallpapers</title>
+<meta name="description" content="xiv is a minimalist Android app for personal use that saves Pixiv ugoira (ZIP/GIF) and wallpapers.">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="ic_launcher.png">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box;margin:0}
+body{background:#000;color:#fff;font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;cursor:crosshair;overflow-x:hidden}
+a{color:inherit}
+header{display:flex;justify-content:space-between;align-items:center;max-width:960px;margin:0 auto;padding:20px 24px;font-size:14px;color:#9a9a9a}
+header b{color:#fff;font-size:18px;letter-spacing:-.5px}
+.hero{text-align:center;padding:8px 24px 56px}
+#stage{width:300px;height:230px;margin:0 auto;max-width:100%}
+.hint{font-size:12px;color:#555;margin-bottom:18px}
+h1{font-size:56px;line-height:1;letter-spacing:-2px}
+.tag{color:#9a9a9a;margin:12px auto 28px;max-width:32ch}
+.btn{display:inline-block;background:#fff;color:#000;padding:14px 30px;border-radius:14px;font-weight:600;text-decoration:none;transition:transform .15s}
+.btn:hover{transform:translateY(-2px)}
+.meta{color:#777;font-size:13px;margin-top:14px}
+.meta a{color:#9a9a9a}
+.feat{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;max-width:860px;margin:0 auto;padding:0 24px}
+.card{background:#151515;border-radius:16px;padding:18px}
+.card b{display:block;margin-bottom:2px}
+.card span{color:#9a9a9a;font-size:14px}
+.shot{text-align:center;padding:72px 24px 8px}
+.shot img{width:min(300px,100%);height:auto;border-radius:28px;border:1px solid #2a2a2a}
+.shot p{color:#666;font-size:13px;margin-top:12px}
+.steps{max-width:420px;margin:48px auto 0;padding:0 24px 0 44px;color:#bbb}
+.steps li{margin-bottom:6px}
+footer{color:#666;font-size:13px;text-align:center;padding:48px 24px 56px;max-width:560px;margin:0 auto}
+canvas{position:fixed;inset:0;pointer-events:none;z-index:10}
+</style>
+</head>
+<body>
+<header><b>xiv</b><a href="https://github.com/vaujx/xiv">GitHub</a></header>
+
+<main>
+<section class="hero">
+  <div id="stage"></div>
+  <p class="hint">move your cursor · click to shoot</p>
+  <h1>xiv</h1>
+  <p class="tag">A small archer fetching ugoira &amp; wallpapers from Pixiv.</p>
+  <a id="dl" class="btn" href="https://github.com/vaujx/xiv/releases/latest/download/xiv.apk">Download for Android</a>
+  <p class="meta"><span id="meta">Android 10+</span> · <a href="https://github.com/vaujx/xiv/releases/latest">all releases</a></p>
+</section>
+
+<section class="feat">
+  <div class="card"><b>Ugoira</b><span>Original ZIP, plus an animated GIF.</span></div>
+  <div class="card"><b>Wallpapers</b><span>Every page at original quality.</span></div>
+  <div class="card"><b>Yours</b><span>Log in inside the app and choose your own save folder.</span></div>
+</section>
+
+<section class="shot">
+  <img src="screenshot1.png" alt="Screenshot of the xiv app: link box, save folder and Pixiv login" width="300">
+  <p>Paste a link. She does the rest.</p>
+</section>
+
+<ol class="steps">
+  <li>Download <code>xiv.apk</code> to your phone.</li>
+  <li>Allow “install unknown apps” when asked.</li>
+  <li>Open xiv, log in to Pixiv, paste a link.</li>
+</ol>
+</main>
+
+<footer>
+  For personal use only. Please don’t redistribute downloaded works, and support the artists.
+  Not affiliated with or endorsed by pixiv Inc.
+</footer>
+
+<canvas id="cv"></canvas>
+<script>
+(()=>{
+const W='#fff',K='#000',cv=document.getElementById('cv'),ctx=cv.getContext('2d'),stage=document.getElementById('stage');
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let dpr=1,vw=0,vh=0,u=1.6,mx=null,my=null,flip=1,happy=false;const pend=[],arrows=[];
+function size(){dpr=devicePixelRatio||1;vw=innerWidth;vh=innerHeight;cv.width=vw*dpr;cv.height=vh*dpr;u=vw<600?1.15:1.6}
+addEventListener('resize',size);size();
+addEventListener('pointermove',e=>{mx=e.clientX;my=e.clientY});
+addEventListener('pointerdown',e=>{mx=e.clientX;my=e.clientY});
+addEventListener('click',e=>{pend.push({t0:performance.now(),tx:e.pageX,ty:e.pageY})});
+document.querySelectorAll('.btn').forEach(b=>{b.onmouseenter=()=>happy=true;b.onmouseleave=()=>happy=false});
+
+const m=(x,y)=>ctx.moveTo(x,y),l=(x,y)=>ctx.lineTo(x,y),q=(a,b,x,y)=>ctx.quadraticCurveTo(a,b,x,y);
+function P(f,c){ctx.beginPath();f();ctx.fillStyle=c;ctx.fill();ctx.lineWidth=1.8*u;ctx.strokeStyle=W;ctx.lineJoin='round';ctx.stroke()}
+function L(a,b,x,y,c,w){ctx.beginPath();m(a,b);l(x,y);ctx.strokeStyle=c;ctx.lineWidth=w*u;ctx.lineCap='round';ctx.stroke()}
+function dot(x,y,r,c){ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fillStyle=c;ctx.fill()}
+function star(x,y,r){ctx.beginPath();m(x,y-r);q(x,y,x+r,y);q(x,y,x,y+r);q(x,y,x-r,y);q(x,y,x,y-r);ctx.fillStyle=W;ctx.fill()}
+function arrow(x,y,a,al){ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.globalAlpha=al;
+  L(-26*u,0,0,0,'#ddd',2.5);L(0,0,-5*u,-3*u,W,2.5);L(0,0,-5*u,3*u,W,2.5);
+  L(-26*u,0,-30*u,-3*u,'#bbb',2.5);L(-26*u,0,-30*u,3*u,'#bbb',2.5);ctx.restore()}
+
+function xiv(ax,ay,t,phi,pull,ex,ey){
+  const R=28*u,bob=RM?0:Math.sin(t*2)*1.5*u,sway=RM?0:Math.sin(t*3)*3*u,neck=-40*u+bob,hy=neck-22*u,shY=neck+9*u;
+  ctx.save();ctx.translate(ax,ay);ctx.scale(flip,1);
+  // back hair
+  P(()=>ctx.ellipse(-u,hy+4*u,R+5*u,R+8*u,0,0,7),K);
+  for(let k=0;k<3;k++){const y0=hy-R*.2+k*R*.55;
+    P(()=>{m(-R-2*u,y0);q(-R-18*u,y0-6*u+sway*(1+k*.3),-R-30*u+k*3*u+sway,y0+12*u+k*4*u);q(-R-14*u,y0+14*u,-R+2*u,y0+16*u);ctx.closePath()},K)}
+  // legs, cape, collar, brooch
+  L(-7*u,-10*u,-8*u,0,W,4);L(7*u,-10*u,8*u,0,W,4);
+  P(()=>{m(-12*u,neck);l(12*u,neck);l(19*u,-10*u);q(0,-5*u,-19*u,-10*u);ctx.closePath()},'#4a4a4a');
+  P(()=>{m(-15*u,neck);l(15*u,neck);l(11*u,neck+9*u);l(-11*u,neck+9*u);ctx.closePath()},'#777');
+  dot(0,neck+11*u,3*u,W);dot(0,neck+21*u,4.5*u,W);
+  // aiming arms + bow (rotated toward cursor)
+  ctx.save();ctx.translate(0,shY);ctx.rotate(phi);
+  L(-8*u,0,38*u-pull,0,W,3.5);L(8*u,0,38*u,0,W,3.5);
+  ctx.beginPath();m(38*u,-22*u);q(60*u,0,38*u,22*u);ctx.strokeStyle='#ddd';ctx.lineWidth=3*u;ctx.stroke();
+  ctx.beginPath();m(38*u,-22*u);l(38*u-pull,0);l(38*u,22*u);ctx.strokeStyle='#aaa';ctx.lineWidth=1.2*u;ctx.stroke();
+  if(pull>0)arrow(38*u-pull+18*u,0,0,1);
+  ctx.restore();
+  // head
+  dot(0,hy,R,W);
+  for(const s of[-1,1])P(()=>{m(s*(R-u),hy-4*u);q(s*(R+4*u),hy+R*.5,s*(R-6*u),hy+R*.95+(s<0?sway*.4:0));q(s*(R-9*u),hy+R*.4,s*(R-12*u),hy-2*u);ctx.closePath()},K);
+  P(()=>{m(-R,hy);ctx.arc(0,hy,R,Math.PI,2*Math.PI);l(R-2*u,hy+6*u);l(R*.55,hy-6*u);l(R*.28,hy+10*u);l(-R*.05,hy-9*u);l(-R*.4,hy+9*u);l(-R+2*u,hy-u);ctx.closePath()},K);
+  const blink=!RM&&(t%3.5)<.12;
+  for(const s of[-1,1]){const x=s*11*u+ex;
+    if(happy){ctx.beginPath();ctx.arc(x,hy+13*u+ey,5*u,1.15*Math.PI,1.85*Math.PI);ctx.strokeStyle=K;ctx.lineWidth=2.2*u;ctx.stroke()}
+    else if(blink)L(x-4*u,hy+10*u+ey,x+4*u,hy+10*u+ey,K,2);
+    else{L(x,hy+5*u+ey,x,hy+13*u+ey,K,4);L(x+s*6*u,hy-u+ey,x-s*5*u,hy+1.5*u+ey,K,2)}}
+  if(happy){ctx.beginPath();ctx.arc(ex,hy+16*u+ey,4*u,.2*Math.PI,.8*Math.PI);ctx.strokeStyle=K;ctx.lineWidth=1.8*u;ctx.stroke()}
+  else L(-2*u+ex,hy+19*u+ey,2*u+ex,hy+19*u+ey,K,1.8);
+  // hat
+  P(()=>{m(-R*.65,hy-R*.55);l(R*.35,hy-R-20*u);l(R*.8,hy-R*.5);ctx.closePath()},'#3a3a3a');
+  P(()=>{const px=-R*.5,py=hy-R*.7;m(px,py);q(-R*.95,hy-R-14*u,-R-12*u+sway*.3,hy-R-24*u);q(-R*.3,hy-R-18*u,px,py);ctx.closePath()},W);
+  P(()=>{m(-R-6*u,hy-6*u);q(8*u,hy-R-6*u,R+26*u,hy-4*u);q(12*u,hy-R*.55,-R-6*u,hy-6*u);ctx.closePath()},'#555');
+  // sparkles
+  const sp=((happy?7:5)+(RM?0:2*Math.sin(t*3)))*u;
+  star(R+16*u,hy+R*.7,sp);star(-R-4*u,-4*u,sp*.6);star(R*.2,hy-R-36*u,sp*.5);
+  ctx.restore();
+}
+
+function fire(p,ax,ay,phi){
+  const sx=ax+flip*56*u*Math.cos(phi)+scrollX, sy=ay-31*u+56*u*Math.sin(phi)+scrollY;
+  arrows.push({x:sx,y:sy,a:Math.atan2(p.ty-sy,p.tx-sx),d:Math.hypot(p.tx-sx,p.ty-sy),s:0,stuck:0});
+}
+let last=performance.now();
+function frame(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;const t=now/1000;
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,vw,vh);
+  const r=stage.getBoundingClientRect(),ax=r.left+r.width/2,ay=r.bottom-4,shY=ay-31*u;
+  const tx=mx==null?ax+300:mx,ty=my==null?shY:my,dx=tx-ax,dy=ty-shY;
+  if(Math.abs(dx)>24)flip=dx<0?-1:1;
+  const phi=Math.max(-1.15,Math.min(1.15,Math.atan2(dy,Math.abs(dx))));
+  for(let i=pend.length-1;i>=0;i--)if(now-pend[i].t0>=140){fire(pend[i],ax,ay,phi);pend.splice(i,1)}
+  const pull=pend.length?10*u*Math.min(1,(now-pend[pend.length-1].t0)/140):0;
+  xiv(ax,ay,t,phi,pull,Math.min(1,Math.abs(dx)/300)*3*u,Math.max(-1,Math.min(1,dy/300))*2*u);
+  for(let i=arrows.length-1;i>=0;i--){const a=arrows[i];
+    if(a.s<a.d)a.s=Math.min(a.d,a.s+1500*dt);else a.stuck+=dt;
+    if(a.stuck>1.6){arrows.splice(i,1);continue}
+    const jit=a.stuck>0&&a.stuck<.15?Math.sin(a.stuck*120)*2:0;
+    arrow(a.x+Math.cos(a.a)*a.s-scrollX+jit,a.y+Math.sin(a.a)*a.s-scrollY,a.a,1-Math.max(0,(a.stuck-1.1)/.5));
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+// show the latest release version/size if the GitHub API answers; static link works regardless
+fetch('https://api.github.com/repos/vaujx/xiv/releases/latest').then(r=>r.ok?r.json():Promise.reject()).then(j=>{
+  const a=(j.assets||[]).find(x=>/\.apk$/i.test(x.name));
+  if(a){document.getElementById('dl').href=a.browser_download_url;
+    document.getElementById('meta').textContent=j.tag_name+' · '+(a.size/1048576).toFixed(1)+' MB · Android 10+'}
+}).catch(()=>{});
+})();
+</script>
+</body>
+</html>
